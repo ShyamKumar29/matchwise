@@ -3,6 +3,7 @@
 import html
 import logging
 import re
+from collections import Counter
 from dataclasses import dataclass
 
 from psycopg.types.json import Jsonb
@@ -121,6 +122,19 @@ def candidates(conn, user: dict, mode: str = "hybrid", exclude_sent: bool = True
         return []
     rows = {r["id"]: r for r in conn.execute(f"select {JOB_COLUMNS} from jobs where id = any(%s)", (ids,))}
     return [rows[i] for i in ids if i in rows and dealbreaker(rows[i], prefs) is None]
+
+
+def filter_report(conn, user: dict) -> str:
+    """Why a search came back empty: how many open jobs pass the user's filters and which filters removed the rest."""
+    rows = conn.execute(
+        f"""select company, company_name, title, location, remote, fields from jobs
+            where {OPEN} and id not in (select job_id from matches where user_id = %(uid)s)""",
+        {"age": config.MAX_JOB_AGE_DAYS, "uid": user["id"]},
+    ).fetchall()
+    why = Counter(dealbreaker(r, user.get("prefs") or {}) or "passes" for r in rows)
+    passing = why.pop("passes", 0)
+    removed = ", ".join(f"{reason} ({n})" for reason, n in why.most_common(4))
+    return f"{len(rows)} open jobs searched, {passing} pass the user's filters" + (f"; removed by {removed}" if removed else "")
 
 
 def _tokens(s: str) -> list[str]:

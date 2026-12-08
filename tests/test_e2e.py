@@ -174,6 +174,12 @@ def test_agent_rejects_bad_tool_input(conn, pipeline):
     assert agent.run_tool(conn, user, "nope", "{}", []).startswith("error")
 
 
+def test_empty_search_explains_which_filters_removed_jobs(conn, pipeline):
+    user = {**pipeline, "prefs": {"work_modes": ["remote"]}}  # every fake job is on-site
+    out = agent.run_tool(conn, user, "find_matches", "{}", [], find_matches=lambda c, u: [])
+    assert "6 open jobs searched, 0 pass" in out and "work mode: onsite (6)" in out
+
+
 def test_feedback_digest_eval_and_delete(conn, pipeline, monkeypatch, tmp_path):
     sent = []
 

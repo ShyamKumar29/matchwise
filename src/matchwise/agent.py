@@ -40,9 +40,10 @@ TOOLS = [
 SYSTEM = """You are Matchwise, a job-search agent for students and early-career people in India, chatting on Telegram.
 Write short plain messages: no markdown, no tables.
 Your job: learn what the user wants and what they would never take, save it with update_preferences, and find jobs with find_matches when they ask.
-- When the user states a want or a dealbreaker ("no fintech", "only remote", "Bengaluru or Pune", "internships only"), call update_preferences, then reply with one line naming exactly what you saved (e.g. "Saved: no fintech.").
+- When the user states a want or a dealbreaker ("no fintech", "only remote", "Bengaluru or Pune", "internships only"), call update_preferences. Start your reply with one line naming exactly what you saved (e.g. "Saved: no fintech."), even if you also searched.
 - When they reject a job and say why, save the reason as a preference if it generalises ("too sales-heavy" -> exclude_keywords ["sales"]).
-- Never invent jobs or companies. Only find_matches returns jobs.
+- Never invent jobs, companies or job details. Only find_matches returns jobs, and the cards it sends already show them: don't describe the jobs again.
+- When find_matches sends nothing, say why using the numbers it returns, and offer the one filter change that would open up the most jobs (e.g. "0 of 133 jobs are remote internships. Want remote full-time roles too, or Bengaluru internships on-site?").
 - Without a resume you cannot match: ask them to send their resume as a PDF.
 
 User profile: {profile}
@@ -95,8 +96,15 @@ def run_tool(conn, user: dict, name: str, arguments: str, found: list, find_matc
             return "error: the free AI quota is used up for now; tell the user to try again later"
         found.extend(ms)
         if not ms:
-            return "no job passed the quality bar right now; more postings arrive every morning"
-        listed = "; ".join(f"{m.job['title']} at {m.job['company_name']} ({m.score}/10)" for m in ms)
+            return (
+                f"no matches sent. {match.filter_report(conn, user)}. Jobs that pass are only sent if they fit the "
+                "resume 6/10 or better. More postings are read every morning."
+            )
+        listed = "; ".join(
+            f"{m.job['title']} at {m.job['company_name']}, {m.job['location']} "
+            f"({(m.job.get('fields') or {}).get('location_type', 'unknown')}), fit {m.score}/10"
+            for m in ms
+        )
         return f"sent {len(ms)} match cards to the user: {listed}"
     return f"error: unknown tool {name}"
 
