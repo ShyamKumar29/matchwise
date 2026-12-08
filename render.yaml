@@ -1,0 +1,15 @@
+# Render Blueprint (New > Blueprint, pick this repo). Render asks for the three secrets once.
+# The bot sees RENDER_EXTERNAL_URL and PORT, so it runs in webhook mode by itself.
+services:
+  - type: web
+    name: matchwise-bot
+    runtime: docker
+    plan: free
+    region: singapore
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false

@@ -1,0 +1,31 @@
+[project]
+name = "matchwise"
+version = "0.1.0"
+description = "Job-matching agent that explains every match"
+authors = [
+    { name = "ShyamKumar29", email = "jshyamkumar2006@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastembed>=0.9.1",
+    "groq>=1.7.0",
+    "httpx>=0.28.1",
+    "pgvector>=0.5.1",
+    "psycopg[binary]>=3.3.9",
+    "pydantic>=2.14.4",
+    "pypdf>=7.3.0",
+    "python-dotenv>=1.2.4",
+    "python-telegram-bot[webhooks]>=22.8",
+]
+
+[project.scripts]
+matchwise = "matchwise.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
