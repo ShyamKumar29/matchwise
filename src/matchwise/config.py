@@ -6,9 +6,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://matchwise:matchwise@localhost:5433/matchwise")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
+# strip(): values pasted into a host's dashboard often carry a trailing newline.
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://matchwise:matchwise@localhost:5433/matchwise").strip()
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 
 # Groq rate limits are per model, so parsing and matching use different models.
 MODEL_PARSE = os.getenv("MODEL_PARSE", "openai/gpt-oss-20b")
