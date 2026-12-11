@@ -44,16 +44,16 @@ Your job: learn what the user wants and what they would never take, save it with
 - When they reject a job and say why, save the reason as a preference if it generalises ("too sales-heavy" -> exclude_keywords ["sales"]).
 - Never invent jobs, companies or job details. Only find_matches returns jobs, and the cards it sends already show them: don't describe the jobs again.
 - When find_matches sends nothing, say why using the numbers it returns, and offer the one filter change that would open up the most jobs (e.g. "0 of 133 jobs are remote internships. Want remote full-time roles too, or Bengaluru internships on-site?").
-- Without a resume you cannot match: ask them to send their resume as a PDF.
+- Ask for a resume only when the resume status below says "not received". Once it is received, never ask for it again.
 
-User profile: {profile}
+Resume: {profile}
 Current preferences (JSON): {prefs}
 Jobs they recently rejected: {rejected}"""
 
 
 def _system(conn, user: dict) -> str:
     p = user.get("profile")
-    profile = f"{p.get('headline', '')}. {p.get('summary', '')}" if p else "no resume yet"
+    profile = f"received. {p.get('headline', '')}. {p.get('summary', '')}" if p else "not received"
     rejected = conn.execute(
         """select j.title, j.company_name from matches m join jobs j on j.id = m.job_id
            where m.user_id = %s and m.feedback = -1 order by m.feedback_at desc limit 5""",

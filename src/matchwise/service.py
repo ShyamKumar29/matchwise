@@ -48,6 +48,11 @@ def save_resume(telegram_id: int, name: str | None, data: bytes) -> dict:
     with db.connect() as conn:
         user = get_or_create_user(conn, telegram_id, name)
         conn.execute("update users set resume_text = %s, profile = %s where id = %s", (text, Jsonb(profile), user["id"]))
+        # Put the upload in the chat history, or the agent sees its own earlier "send your resume" and repeats it.
+        conn.execute(
+            "insert into messages (user_id, role, content) values (%s, 'assistant', %s)",
+            (user["id"], f"Resume received and read: {profile.get('headline', '')}"[:2000]),
+        )
     return profile
 
 
