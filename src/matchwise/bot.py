@@ -140,11 +140,17 @@ async def matches_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     await typing(context.bot, update.effective_chat.id)
     try:
         pairs = await asyncio.to_thread(service.find_and_save, tg_id)
+        if not pairs:  # nothing passes every filter: show the closest jobs, each labelled with the filter it breaks
+            pairs = await asyncio.to_thread(service.find_and_save, tg_id, True)
+            if pairs:
+                await reply(update, "Nothing fits all your filters right now, so here are the closest jobs outside them. "
+                                    "Tell me if you want to change a filter.")
     except llm.RateLimited:
         await reply(update, "I've hit my free AI limit for the moment. Please try again later.")
         return
     if not pairs:
-        await reply(update, "Nothing good enough right now. New jobs arrive every morning.")
+        report = await asyncio.to_thread(service.filter_report, tg_id)
+        await reply(update, f"Nothing good enough right now ({report}). New jobs arrive every morning.")
         return
     await send_matches(context.bot, update.effective_chat.id, pairs)
 

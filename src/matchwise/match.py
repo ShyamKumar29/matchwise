@@ -23,6 +23,12 @@ class Match:
     score: int
     reasons: list[dict]  # [{"claim", "resume_evidence"}]
     missing: list[str]
+    outside: str | None = None  # which soft filter this job breaks (relaxed search only)
+
+
+# Filters a user may see broken when they ask for matches and nothing passes them all.
+# Company, industry and keyword exclusions are never relaxed.
+SOFT_PREFS = ("work_modes", "locations", "internship_only", "no_internships")
 
 
 def rrf(*rankings: list[int]) -> list[int]:
@@ -134,7 +140,7 @@ def filter_report(conn, user: dict) -> str:
     why = Counter(dealbreaker(r, user.get("prefs") or {}) or "passes" for r in rows)
     passing = why.pop("passes", 0)
     removed = ", ".join(f"{reason} ({n})" for reason, n in why.most_common(4))
-    return f"{len(rows)} open jobs searched, {passing} pass the user's filters" + (f"; removed by {removed}" if removed else "")
+    return f"{len(rows)} open jobs searched, {passing} pass the filters" + (f"; removed by {removed}" if removed else "")
 
 
 def _tokens(s: str) -> list[str]:
@@ -151,10 +157,14 @@ def grounded(evidence: str, resume_text: str, threshold: float = 0.7) -> bool:
     return sum(t in words for t in ev) / len(ev) >= threshold
 
 
-def find_matches(conn, user: dict) -> list[Match]:
-    """Up to MATCHES_PER_DAY matches, each with grounded reasons. May return [] (a quiet morning). Raises llm.RateLimited."""
+def find_matches(conn, user: dict, relaxed: bool = False) -> list[Match]:
+    """Up to MATCHES_PER_DAY matches, each with grounded reasons. May return [] (a quiet morning). Raises llm.RateLimited.
+    relaxed: ignore SOFT_PREFS and label each match with the filter it breaks."""
     if not user.get("profile") or not user.get("resume_text"):
         return []
+    strict = user.get("prefs") or {}
+    if relaxed:
+        user = {**user, "prefs": {k: v for k, v in strict.items() if k not in SOFT_PREFS}}
     picked, per_company = [], {}
     for job in candidates(conn, user):
         if per_company.get(job["company"], 0) >= 2:  # diversity: at most 2 per company
@@ -178,7 +188,8 @@ def find_matches(conn, user: dict) -> list[Match]:
         seen.add(v.job_id)
         reasons = [r.model_dump() for r in v.reasons if grounded(r.resume_evidence, user["resume_text"])][:3]
         if reasons:  # no supported reason -> not sent
-            out.append(Match(job, min(v.fit_score, 10), reasons, [m for m in v.missing if m.strip()][:4]))
+            outside = dealbreaker(job, strict) if relaxed else None
+            out.append(Match(job, min(v.fit_score, 10), reasons, [m for m in v.missing if m.strip()][:4], outside))
     out.sort(key=lambda m: -m.score)
     return out[: config.MATCHES_PER_DAY]
 
@@ -211,6 +222,7 @@ def card_html(m: Match) -> str:
         f"<b>{e(_short(j['title'], 120))}</b> · {e(_short(j['company_name'], 60))}",
         f"📍 {where}" + (f" · {mode}" if mode != "unknown" else ""),
         f"Fit: {m.score}/10",
+        *([f"⚠️ Outside your filters ({e(m.outside)})"] if m.outside else []),
         "",
         "<b>Why it fits</b>",
         *[f"• {e(_short(r['claim']))} <i>(“{e(_short(r['resume_evidence'], 120))}”)</i>" for r in m.reasons[:3]],

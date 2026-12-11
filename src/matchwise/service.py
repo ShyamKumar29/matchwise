@@ -58,13 +58,19 @@ def chat(telegram_id: int, name: str | None, text: str) -> tuple[str, list[tuple
         return reply, match.save_matches(conn, user["id"], found)
 
 
-def find_and_save(telegram_id: int) -> list[tuple[int, match.Match]]:
+def find_and_save(telegram_id: int, relaxed: bool = False) -> list[tuple[int, match.Match]]:
     """Raises llm.RateLimited."""
     with db.connect() as conn:
         user = conn.execute("select * from users where telegram_id = %s", (telegram_id,)).fetchone()
         if not user:
             return []
-        return match.save_matches(conn, user["id"], match.find_matches(conn, user))
+        return match.save_matches(conn, user["id"], match.find_matches(conn, user, relaxed))
+
+
+def filter_report(telegram_id: int) -> str:
+    with db.connect() as conn:
+        user = conn.execute("select * from users where telegram_id = %s", (telegram_id,)).fetchone()
+        return match.filter_report(conn, user) if user else ""
 
 
 def forget_matches(match_ids: list[int]) -> None:

@@ -180,6 +180,15 @@ def test_empty_search_explains_which_filters_removed_jobs(conn, pipeline):
     assert "6 open jobs searched, 0 pass" in out and "work mode: onsite (6)" in out
 
 
+def test_relaxed_search_labels_the_broken_filter_but_keeps_exclusions(conn, pipeline):
+    user = {**pipeline, "prefs": {"work_modes": ["remote"], "exclude_industries": ["fintech"]}}  # every fake job is on-site
+    assert match.find_matches(conn, user) == []
+    relaxed = match.find_matches(conn, user, relaxed=True)
+    assert relaxed and all(m.outside == "work mode: onsite" for m in relaxed)
+    assert all(m.job["company"] != "paysafe" for m in relaxed)  # hard exclusion still holds
+    assert "Outside your filters (work mode: onsite)" in match.card_html(relaxed[0])
+
+
 def test_feedback_digest_eval_and_delete(conn, pipeline, monkeypatch, tmp_path):
     sent = []
 
