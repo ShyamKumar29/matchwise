@@ -40,3 +40,31 @@ ashby,zapier,Zapier
 ashby,posthog,PostHog
 ashby,supabase,Supabase
 ashby,airbyte,Airbyte
+lever,hevodata,Hevo Data
+lever,zeta,Zeta
+greenhouse,sigmoid,Sigmoid
+greenhouse,cloudflare,Cloudflare
+greenhouse,razorpaysoftwareprivatelimited,Razorpay
+ashby,clickhouse,ClickHouse
+ashby,redis,Redis
+ashby,spotdraft,SpotDraft
+greenhouse,newrelic,New Relic
+greenhouse,cockroachlabs,Cockroach Labs
+greenhouse,gleanwork,Glean
+greenhouse,hackerrank,HackerRank
+greenhouse,highradius,HighRadius
+greenhouse,purestorage,Pure Storage
+greenhouse,smartsheet,Smartsheet
+ashby,ema,Ema
+greenhouse,toast,Toast
+greenhouse,anaplan,Anaplan
+greenhouse,boxinc,Box
+greenhouse,zenoti,Zenoti
+greenhouse,singlestore,SingleStore
+lever,coupa,Coupa
+greenhouse,netskope,Netskope
+greenhouse,starburst,Starburst
+greenhouse,yugabyte,Yugabyte
+ashby,mindbody,Mindbody
+greenhouse,dremio,Dremio
+greenhouse,devrev,DevRev
